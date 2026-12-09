@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controller · On-premises PoV Playbook</title>
+  <link rel="stylesheet" href="css/playbook.css">
+</head>
+<body>
+  <a class="skip" href="#chapter">Skip to chapter</a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar">Chapters</button>
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="Chapters">
+      <a class="brand" href="index.html">
+        <small>Splunk AppDynamics</small>
+        <strong>On-premises PoV</strong>
+      </a>
+      <div class="nav-label">Classic install</div>
+      <a class="nav" href="index.html">Start</a>
+<a class="nav" href="license.html">License</a>
+<a class="nav" href="host.html">Platform host</a>
+<a class="nav" href="console.html">Enterprise Console</a>
+<a class="nav" href="controller.html" aria-current="page">Controller</a>
+<a class="nav" href="eum.html">EUM</a>
+<a class="nav" href="field-desk.html">Field Desk</a>
+<a class="nav" href="java.html">Java agent</a>
+<a class="nav" href="server.html">Server visibility</a>
+<a class="nav" href="browser.html">Browser RUM</a>
+<a class="nav" href="database.html">Database</a>
+<a class="nav" href="business.html">Business impact</a>
+<a class="nav" href="playback.html">Playback</a>
+    </nav>
+    <main class="content" id="chapter">
+      <article>
+        <p class="kicker">Week 1</p>
+        <h1>Install the Controller and the Events Service</h1>
+        <p class="lede">Use Express Install. It places one Controller and an embedded Events Service on the Enterprise Console host, at the versions that console knows. Custom Install is the production path: a chosen version, separate Events Service hosts, or a Linux high-availability pair.</p>
+
+<h2>Express Install</h2>
+<ol class="steps">
+  <li>In the console at <code>https://&lt;platform-host&gt;:9191</code>, choose <strong>Express Install</strong>.</li>
+  <li>Name the platform something you can say in the playback, such as <code>field-desk-lab</code>. Keep the installation path under <code>/opt/appdynamics/platform</code>.</li>
+  <li>Add the Enterprise Console host as the target. Because the Controller is local, the console does not need an SSH key.</li>
+  <li>Select the <strong>Demo</strong> profile, unless you built the 400 GB disk and chose Small on purpose. Set the Controller database port to <strong>3388</strong>.</li>
+  <li>Set the Controller admin user and the database passwords yourself. The product default username is <code>admin</code>. Store the passwords outside the guide. Do not reuse the Field Desk database password.</li>
+  <li>Enable HTTPS on the Controller if the wizard offers it. Agents will then use port 8181. If you leave HTTP on, agents use port 8090. Pick one and do not mix them later.</li>
+  <li>Start the install and wait until the host, Controller, and Events Service jobs succeed. A quarter of an hour is normal. Longer is still normal on a slow disk. A job that fails in the first minute is usually a port, a profile that does not fit the disk, or a limit that did not survive the login.</li>
+</ol>
+
+<h2>Open the Controller</h2>
+<p>When the jobs are green:</p>
+<pre>curl -k -sS -o /dev/null -w "%{http_code}\n" https://&lt;platform-host&gt;:8181/controller
+curl -sS http://&lt;platform-host&gt;:9080/_ping</pre>
+<p>Use the HTTP Controller URL, <code>http://&lt;platform-host&gt;:8090/controller</code>, if you did not enable TLS. The Events Service ping should return a small success body, not a connection error. Then sign in with the Controller admin user in a browser.</p>
+<p>Record the version on the login page or the about dialog. It should be Controller 26.7.3. If Express Install offered an older 26.7.0 build, stop and use Custom Install to select 26.7.3 or later, specifically a build at or after 26.7.3.10140. That is the build line that contains the November 2026 trust-store fix.</p>
+
+<h2>Apply the license</h2>
+<pre>cp /path/to/license.lic /opt/appdynamics/platform/product/controller/license.lic
+ls -l /opt/appdynamics/platform/product/controller/license.lic</pre>
+<p>Wait up to five minutes and refresh the License page. You want agent units, and browser units if they are in the same file. If the page stays empty:</p>
+<ol class="steps">
+  <li>Confirm the file name is exactly <code>license.lic</code> and sits in the Controller home, not in the Enterprise Console home.</li>
+  <li>As <code>appduser</code>, run <code>touch license.lic</code> in that directory so the Controller notices the file.</li>
+  <li>If it is still empty, restart the Controller from the Enterprise Console. Restart the Controller process only. Do not restart the Controller database.</li>
+</ol>
+<p>Write down the account name and the access key from the License page. Every later chapter uses them.</p>
+
+<h2>What you can say about high availability</h2>
+<p>You did not install it. The shape, so you can answer the question, is a Linux active-passive Controller pair with master-master replication of the Controller MySQL, behind a load balancer, and the Enterprise Console on a third host. Windows is not a high-availability Controller platform. Events Service hosts in that design are separate machines. None of that fits the Demo profile on one disk.</p>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="ctl-jobs"><label for="ctl-jobs">Host, Controller, and Events Service jobs are successful in the console.</label></li>
+  <li><input type="checkbox" id="ctl-ping"><label for="ctl-ping">The Controller UI loads, and <code>http://&lt;platform-host&gt;:9080/_ping</code> answers.</label></li>
+  <li><input type="checkbox" id="ctl-lic"><label for="ctl-lic">The License page shows units, and you have stored the account name and access key.</label></li>
+  <li><input type="checkbox" id="ctl-ver"><label for="ctl-ver">The Controller build is 26.7.3 or later, at or after 26.7.3.10140.</label></li>
+</ul>
+
+        <div class="pager">
+          <a href="console.html"><small>Previous</small>Enterprise Console</a>
+<a href="eum.html"><small>Next</small>EUM</a>
+        </div>
+      </article>
+      <footer class="page">
+        Classic on-premises playbook for Enterprise Console 26.7.4, Controller 26.7.3, Events Service 26.7.3, and EUM Services 26.7.3. Confirm the build numbers on the downloads portal before you install. Field Desk is an independent lab application. Splunk and AppDynamics are product names of their owners.
+      </footer>
+    </main>
+  </div>
+  <script src="js/playbook.js"></script>
+</body>
+</html>

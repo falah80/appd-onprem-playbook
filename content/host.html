@@ -1,0 +1,76 @@
+<p class="lede">One Linux virtual machine is enough for the platform in this lab. Production still wants the Enterprise Console on its own host, and a high-availability pair needs a third host. High availability remains Linux-only. This chapter prepares the single lab host.</p>
+
+<h2>Choose the operating system</h2>
+<p>Use Ubuntu 22.04 LTS or RHEL 9. The filesystem should be ext4 or XFS. The architecture is x86-64. PowerPC is not supported.</p>
+<p>Also supported for this generation: RHEL 8, CentOS 8, Ubuntu 20.04, openSUSE Leap 15.5, AlmaLinux 8, Windows Server 2019, and Windows Server 2022. This playbook stays on Linux because the high-availability design you will describe in the playback is Linux-only, and the command examples are Linux.</p>
+<div class="callout warn">
+  <strong>Do not use the old lab image.</strong>
+  RHEL 7 has been unsupported since 25.1.0. CentOS 7 is not a platform operating system for 26.7. Amazon Linux 2 and <code>yum</code> steps from the 20.x playbook do not belong on this host.
+</div>
+
+<h2>Size the virtual machine</h2>
+<p>Give the lab VM 4 vCPU, 16 GB RAM, and a disk you will not outgrow during the week. The installer profile has to match the disk:</p>
+<table>
+  <thead><tr><th>Profile</th><th>Minimum</th><th>Select it when</th></tr></thead>
+  <tbody>
+    <tr><td>Demo</td><td>2 cores, 8 GB RAM, 50 GB disk</td><td>The disk is under 400 GB. This is the usual choice for this playbook.</td></tr>
+    <tr><td>Small</td><td>4 cores, 16 GB RAM, 400 GB disk</td><td>You built a 400 GB disk and want the next profile up. Do not select Small on a 50 GB disk.</td></tr>
+  </tbody>
+</table>
+<p>Medium, Large, and Extra Large are in the Enterprise Console sizing table for the build you downloaded. They are production choices. Look up that table before you quote a number to a customer. Extra CPU and memory on a Demo disk is fine. Selecting a profile whose disk requirement you do not have is not.</p>
+
+<h2>Create the install user</h2>
+<p>Install as one non-root user with write access to the install directory. The examples use <code>appduser</code>. On Ubuntu:</p>
+<pre>sudo adduser --disabled-password --gecos "" appduser
+sudo mkdir -p /opt/appdynamics
+sudo chown appduser:appduser /opt/appdynamics</pre>
+<p>On RHEL, <code>sudo adduser appduser</code> and the same directory commands. The user also needs write access to <code>/etc/.java/.systemprefs</code>. Create that directory and give <code>appduser</code> ownership if the installer complains it cannot write system preferences.</p>
+<p>Do not pre-install Java 8. The Enterprise Console installer brings Azul Zulu 17 for the platform. Java 17 on the Field Desk VM is a separate install, in a later chapter.</p>
+
+<h2>Libraries</h2>
+<p>On Ubuntu 22.04:</p>
+<pre>sudo apt-get update
+sudo apt-get install -y libaio1 libncurses5 numactl tzdata curl</pre>
+<p>On RHEL 9:</p>
+<pre>sudo dnf install -y libaio ncurses-libs numactl tzdata curl</pre>
+<p><code>libncurses5</code> on Ubuntu and <code>ncurses-libs</code> on RHEL provide <code>libtinfo.so.5</code>, which the bundled MySQL client still expects. <code>libaio</code> is required again on the EUM host. In this lab that is the same machine.</p>
+
+<h2>File and process limits</h2>
+<p>The install user needs a high open-file and process limit. Add this to <code>/etc/security/limits.conf</code>:</p>
+<pre>appduser soft nofile 65535
+appduser hard nofile 65535
+appduser soft nproc 65535
+appduser hard nproc 65535</pre>
+<p>Log out and back in as <code>appduser</code>, then confirm:</p>
+<pre>ulimit -Hn
+ulimit -Sn
+ulimit -Hu
+ulimit -Su</pre>
+<p>Each value should be 65535. A limit that is still 1024 or 4096 is the usual reason a later MySQL or Controller process dies under load in a way that looks like a product bug.</p>
+
+<h2>Ports</h2>
+<p>Open these between your workstation, the platform host, and the Field Desk VM. Do not publish the MySQL ports past the host.</p>
+<table>
+  <thead><tr><th>Port</th><th>Process</th><th>Who needs it</th></tr></thead>
+  <tbody>
+    <tr><td>9191</td><td>Enterprise Console, HTTPS</td><td>Your browser</td></tr>
+    <tr><td>8181</td><td>Controller, HTTPS</td><td>Browser, agents</td></tr>
+    <tr><td>8090</td><td>Controller, HTTP</td><td>Browser and agents, only if you left TLS off</td></tr>
+    <tr><td>9080</td><td>Events Service</td><td>Controller, EUM, Java Agent analytics</td></tr>
+    <tr><td>7001 and 7002</td><td>EUM Server</td><td>Buyer browsers, and the Controller</td></tr>
+    <tr><td>3377</td><td>Enterprise Console MySQL</td><td>Localhost only</td></tr>
+    <tr><td>3388</td><td>Controller MySQL</td><td>Localhost only</td></tr>
+  </tbody>
+</table>
+<p>Put the Enterprise Console and the Controller in different directories. Their databases must not share a port. 3377 and 3388 are the ports this playbook uses.</p>
+
+<h2>Clock and name</h2>
+<p>Enable NTP. A skewed clock shows up later as license and certificate trouble. Give the host a DNS name your workstation and the Field Desk VM can resolve, such as <code>controller.lab.example.com</code>. Agents will use that name. An IP address works for a weekend lab and becomes a rewrite on every agent when the address changes.</p>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="host-os"><label for="host-os">The platform VM is Ubuntu 22.04 or RHEL 9, with 4 vCPU, 16 GB, and a disk that matches Demo or Small.</label></li>
+  <li><input type="checkbox" id="host-user"><label for="host-user"><code>appduser</code> owns <code>/opt/appdynamics</code>, and the four ulimit values are 65535 after a fresh login.</label></li>
+  <li><input type="checkbox" id="host-libs"><label for="host-libs"><code>libaio</code>, <code>numactl</code>, <code>tzdata</code>, <code>curl</code>, and the ncurses library for <code>libtinfo.so.5</code> are installed.</label></li>
+  <li><input type="checkbox" id="host-dns"><label for="host-dns">The platform hostname resolves from your workstation.</label></li>
+</ul>

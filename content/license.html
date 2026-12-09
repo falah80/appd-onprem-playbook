@@ -1,0 +1,47 @@
+<p class="lede">The Controller will start without a license, and it will not report agent units until the file is in the Controller home. Get the file before you install, and keep the access key for the agents you install later.</p>
+
+<h2>What to ask for</h2>
+<p>Ask your AppDynamics or Splunk contact for an on-premises Controller license file, usually named <code>license.lic</code>. A partner Not-for-Resale license is the normal choice for a lab. In the request, include:</p>
+<ul>
+  <li>Organization or partner name</li>
+  <li>License type: on-premises Controller, not a SaaS entitlement and not a Virtual Appliance-only note</li>
+  <li>Primary contact email</li>
+  <li>Controller, Events Service, and browser EUM units</li>
+  <li>Whether this is a new lab Controller or an existing one</li>
+  <li>The MAC address of the platform host, if the license will be node-locked</li>
+</ul>
+<p>A SaaS-only entitlement does not start this Controller. A license that already works on another classic on-premises Controller is the same kind of file this playbook copies into the Controller home.</p>
+
+<h2>Where the file goes</h2>
+<p>Keep <code>license.lic</code> on your workstation through the Enterprise Console and Controller install. Do not drop it into the install directory before the console installer runs. After the Controller job succeeds, copy it into the Controller home:</p>
+<pre>scp license.lic appduser@&lt;platform-host&gt;:/opt/appdynamics/platform/product/controller/license.lic</pre>
+<p>The path is <code>&lt;controller_home&gt;/license.lic</code>. On an Express Install that home is normally <code>&lt;platform&gt;/product/controller/</code>. The Controller reads the file within about five minutes. If the License page stays empty, the Controller chapter has the touch-and-restart step. Do not restart the Controller database to pick up a license.</p>
+<p>Open the License page after you can log in. Controller units and browser EUM units should both be present before you install agents. User Experience should show an account name and a license key, not an empty trial with no units.</p>
+
+<h2>Node-locked licenses</h2>
+<p>Some on-premises files are bound to a host MAC address. Request the license against the platform host that will run the Controller, not against the Field Desk VM. Binding it to the wrong machine makes the Controller look unlicensed after a clean install. If you rebuild the platform VM, the MAC changes and you need a new file.</p>
+
+<h2>The access key the agents use</h2>
+<p>After the Controller UI is up, open <strong>Licenses</strong>, then the account, then show the access key. Every agent in this playbook uses the same four facts:</p>
+<table>
+  <thead><tr><th>Setting</th><th>Lab value</th></tr></thead>
+  <tbody>
+    <tr><td>Controller host</td><td>The platform host DNS name</td></tr>
+    <tr><td>Port and TLS</td><td>8181 with TLS if you enabled HTTPS, otherwise 8090 without TLS</td></tr>
+    <tr><td>Account name</td><td>The account shown on the License page. A fresh install is often <code>customer1</code>.</td></tr>
+    <tr><td>Access key</td><td>The key on the License page</td></tr>
+  </tbody>
+</table>
+<p>Store the key in a password manager. Do not paste it into tickets, screenshots, or the playback deck.</p>
+
+<div class="callout">
+  <strong>Existing Controller.</strong>
+  If a licensed 26.7.3 Controller is already running, do not install a second one for practice unless you mean to. Note its host, port, account name, and access key, then continue at Field Desk.
+</div>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="lic-file"><label for="lic-file"><code>license.lic</code> is on your workstation, and you know it is an on-premises Controller license.</label></li>
+  <li><input type="checkbox" id="lic-units"><label for="lic-units">The request includes Controller units and browser EUM units.</label></li>
+  <li><input type="checkbox" id="lic-mac"><label for="lic-mac">If the file is node-locked, it is locked to the platform host, not the application VM.</label></li>
+</ul>

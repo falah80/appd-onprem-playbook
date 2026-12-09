@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start · On-premises PoV Playbook</title>
+  <link rel="stylesheet" href="css/playbook.css">
+</head>
+<body>
+  <a class="skip" href="#chapter">Skip to chapter</a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sidebar">Chapters</button>
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="Chapters">
+      <a class="brand" href="index.html">
+        <small>Splunk AppDynamics</small>
+        <strong>On-premises PoV</strong>
+      </a>
+      <div class="nav-label">Classic install</div>
+      <a class="nav" href="index.html" aria-current="page">Start</a>
+<a class="nav" href="license.html">License</a>
+<a class="nav" href="host.html">Platform host</a>
+<a class="nav" href="console.html">Enterprise Console</a>
+<a class="nav" href="controller.html">Controller</a>
+<a class="nav" href="eum.html">EUM</a>
+<a class="nav" href="field-desk.html">Field Desk</a>
+<a class="nav" href="java.html">Java agent</a>
+<a class="nav" href="server.html">Server visibility</a>
+<a class="nav" href="browser.html">Browser RUM</a>
+<a class="nav" href="database.html">Database</a>
+<a class="nav" href="business.html">Business impact</a>
+<a class="nav" href="playback.html">Playback</a>
+    </nav>
+    <main class="content" id="chapter">
+      <article>
+        <p class="kicker">Series</p>
+        <h1>A classic on-premises proof of value, from the Enterprise Console to the playback</h1>
+        <p class="lede">This playbook takes you from an empty Linux host to a monitored order-desk application, then to a 45-minute proof of value. The platform is the classic Splunk AppDynamics on-premises install: Enterprise Console, Controller, Events Service, and a separate EUM Server. The application is Field Desk, a small Java and MySQL wholesale desk written for this lab.</p>
+
+<p>Work through the chapters in order. Each one ends with a checklist. Checked items stay on this browser. Plan on four weeks if you are learning beside other work. A team that already runs Linux virtual machines can finish the platform and the first agent in a few days, then spend the remaining time on the story you will tell.</p>
+
+<div class="callout warn">
+  <strong>Target build for a new lab.</strong>
+  Enterprise Console 26.7.4 (25 November 2026), Controller and Events Service 26.7.3 (18 November 2026), EUM Services 26.7.3 (25 November 2026). Download these from the Splunk AppDynamics downloads portal. Do not install an older 26.7.0 build. The November 2026 trust-store advisory is fixed in Controller, Events Service, and Enterprise Console 26.7.3.10140 and later.
+</div>
+
+<div class="week" aria-label="Four week plan">
+  <section>
+    <h3>Week 1</h3>
+    <ul>
+      <li>License and platform host</li>
+      <li>Enterprise Console 26.7.4</li>
+      <li>Controller and Events Service</li>
+    </ul>
+  </section>
+  <section>
+    <h3>Week 2</h3>
+    <ul>
+      <li>EUM Server 26.7.3</li>
+      <li>Field Desk on its own VM</li>
+      <li>Java Agent</li>
+    </ul>
+  </section>
+  <section>
+    <h3>Week 3</h3>
+    <ul>
+      <li>Server Visibility</li>
+      <li>Browser real-user monitoring</li>
+      <li>Database agent and collector</li>
+    </ul>
+  </section>
+  <section>
+    <h3>Week 4</h3>
+    <ul>
+      <li>Analytics and data collectors</li>
+      <li>Executive dashboard</li>
+      <li>Playback and evidence pack</li>
+    </ul>
+  </section>
+</div>
+
+<h2>Who this is for</h2>
+<p>Partner engineers and operators who need to run a customer proof of value on hosts they control, without the Virtual Appliance. You should be comfortable with a Linux shell, a hypervisor or cloud account, and a browser. You do not need a previous AppDynamics install. If you already have a licensed classic Controller at 26.7.3, skip the platform chapters and start at Field Desk. Point every agent at that Controller.</p>
+<p>The Virtual Appliance is a different product. Its current image is 26.7.2. That path, including the same Field Desk story, is the <a href="https://falah80.github.io/field-desk-pov/">Field Desk PoV playbook</a>. Do not mix appliance commands into this install.</p>
+
+<h2>What changed from the 20.x partner playbook</h2>
+<p>The customer story can stay. The platform steps from the older partner lab cannot. That guide was written for the 20.x Enterprise Console on CentOS 7, with Java 8, MySQL 5.7, Tomcat 9.0.50, and PhantomJS 2.1.1.</p>
+<table>
+  <thead><tr><th>Older playbook</th><th>Use this instead</th></tr></thead>
+  <tbody>
+    <tr><td>Enterprise Console 20.x</td><td>Enterprise Console 26.7.4</td></tr>
+    <tr><td>CentOS 7 or Amazon Linux 2, <code>yum</code></td><td>Ubuntu 22.04 or RHEL 9. RHEL 7 has been unsupported since 25.1.0. CentOS 7 is not a platform OS.</td></tr>
+    <tr><td>Java 8 on the Controller host</td><td>The installer brings Azul Zulu 17. Do not pre-install Java 8 for the platform.</td></tr>
+    <tr><td>4 vCPU, 16 GB, 100 GB, called a general lab size</td><td>Demo is 2 cores, 8 GB, 50 GB. Small is 4 cores, 16 GB, 400 GB. Pick the profile that matches the disk you actually have.</td></tr>
+    <tr><td>MySQL 5.7 from the EL7 community repo, on the application host</td><td>MySQL 8 on the application host. The Controller still has its own database, installed by the Enterprise Console, on port 3388.</td></tr>
+    <tr><td>Tomcat 9.0.50 from the 2021 archive</td><td>A current Tomcat 9.0 build. Java 17.</td></tr>
+    <tr><td>PhantomJS 2.1.1 from Bitbucket</td><td>A curl loop. PhantomJS is abandoned and the download is not a dependable lab step.</td></tr>
+    <tr><td>License path <code>/opt/appd/platform/...</code></td><td><code>&lt;controller_home&gt;/license.lic</code>, normally <code>.../platform/product/controller/</code>.</td></tr>
+    <tr><td>Fixed lab passwords in the guide</td><td>Set passwords during install and store them outside the guide.</td></tr>
+  </tbody>
+</table>
+
+<h2>The customer</h2>
+<p>Marlowe Field Goods sells wholesale outdoor kit to independent shops. Phone and email used to take the orders. The company moved that work onto Field Desk, a home-grown site: buyers search the catalog, request a trade price, and place a purchase order. Tomcat serves the site. MySQL holds products, buyers, and orders. There is one application, one database, and one channel that matters.</p>
+
+<h2>The pain</h2>
+<p>The Monday wholesale report is slow, and checkout sometimes fails for a sku the warehouse still lists on paper. The operations lead can see that the site feels bad. They cannot see whether the time is in the Java code, the host, or MySQL, and they cannot say which buyers are affected. Mean time to find a cause is measured in days. Lost purchase orders show up later as a revenue argument, not as a transaction.</p>
+
+<h2>The outcome you will demonstrate</h2>
+<p>By the playback you can show one flow from the buyer’s browser through the Java tier to MySQL, name the slow method and the query under it, show the exception on the unknown sku, and put buyer tier and order value on a dashboard the head of IT can leave on a screen.</p>
+
+<div class="two">
+  <section>
+    <h3>What you install</h3>
+    <ul>
+      <li>Enterprise Console, Controller, embedded Events Service</li>
+      <li>EUM Server on the same lab host</li>
+      <li>One application VM for Tomcat and MySQL</li>
+      <li>Java Agent, Server Visibility, Database Agent, browser injection</li>
+    </ul>
+  </section>
+  <section>
+    <h3>What you leave for a later design</h3>
+    <ul>
+      <li>Enterprise Console on its own host</li>
+      <li>Events Service on dedicated hosts</li>
+      <li>A Linux high-availability Controller pair</li>
+      <li>Medium and larger sizing profiles</li>
+    </ul>
+  </section>
+</div>
+
+<div class="callout">
+  <strong>Demo stays a lab profile.</strong>
+  Express Install on the Demo profile is how one person finishes this playbook. A production Controller starts at the profile your metric rate requires, with the console and the Events Service on their own hosts. Say that in the playback. Do not present the lab layout as the production layout.
+</div>
+
+<h2>Two machines</h2>
+<table>
+  <thead>
+    <tr><th>Machine</th><th>Role</th><th>Starting size for this lab</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Platform host</td><td>Enterprise Console, Controller, Controller MySQL, embedded Events Service, EUM Server</td><td>4 vCPU, 16 GB RAM, at least 50 GB. Select Demo in the installer unless the disk is 400 GB, in which case you may select Small.</td></tr>
+    <tr><td>Field Desk VM</td><td>Tomcat 9, MySQL 8, agents, load script</td><td>2 vCPU, 4 GB RAM, 40 GB disk</td></tr>
+  </tbody>
+</table>
+<p>Keep Field Desk off the platform host. The Controller already runs its own MySQL. A second database and a Tomcat on that host make both harder to reason about when something is slow.</p>
+
+<h2>Planted findings</h2>
+<p>Field Desk includes two issues on purpose, so the proof of value has something to find:</p>
+<ul>
+  <li>The wholesale report calls <code>ReportBuilder.waitForWarehouseSnapshot()</code>, which sleeps, and then runs a report query. The Java snapshot and the database query window should meet on this request.</li>
+  <li>Checkout of sku <code>MISSING-SKU</code> throws <code>UnknownSkuException</code>. The error dashboard should show it.</li>
+</ul>
+<p>Say that in the playback. A proof of value that depends on a surprise production incident is a weak proof of value. You are showing the path you will use when a real incident arrives.</p>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="start-scope"><label for="start-scope">You know this lab is a classic Enterprise Console install, Demo or Small, on two machines.</label></li>
+  <li><input type="checkbox" id="start-builds"><label for="start-builds">You will download Enterprise Console 26.7.4, Controller 26.7.3, and EUM 26.7.3, not an older 26.7.0 build.</label></li>
+  <li><input type="checkbox" id="start-story"><label for="start-story">You can describe Marlowe Field Goods, Field Desk, and the two planted findings.</label></li>
+</ul>
+
+        <div class="pager">
+          <span></span>
+<a href="license.html"><small>Next</small>License</a>
+        </div>
+      </article>
+      <footer class="page">
+        Classic on-premises playbook for Enterprise Console 26.7.4, Controller 26.7.3, Events Service 26.7.3, and EUM Services 26.7.3. Confirm the build numbers on the downloads portal before you install. Field Desk is an independent lab application. Splunk and AppDynamics are product names of their owners.
+      </footer>
+    </main>
+  </div>
+  <script src="js/playbook.js"></script>
+</body>
+</html>

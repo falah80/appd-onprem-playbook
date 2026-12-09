@@ -1,0 +1,39 @@
+<p class="lede">The Enterprise Console installs and later operates the Controller and the Events Service. It does not install End User Monitoring. This chapter gets the console itself to a login page on port 9191.</p>
+
+<h2>Download</h2>
+<ol class="steps">
+  <li>Sign in to the Splunk AppDynamics downloads portal.</li>
+  <li>Download the 64-bit Linux Enterprise Console installer for 26.7.4. Confirm the build is 26.7.4, or any later 26.7 build that includes the November 2026 trust-store fix. Enterprise Console 26.7.3.10140 and later includes that fix. 26.7.4 is the build this playbook targets.</li>
+  <li>Copy the installer to the platform host as <code>appduser</code>. Keep it outside <code>/tmp</code> if <code>/tmp</code> is small or mounted <code>noexec</code>.</li>
+</ol>
+<pre>chmod 755 platform-setup-*.sh
+ls -lh platform-setup-*.sh</pre>
+
+<h2>Run the installer</h2>
+<ol class="steps">
+  <li>As <code>appduser</code>, run the installer. Accept the EULA in the wizard.</li>
+  <li>Install to <code>/opt/appdynamics/platform</code>. That directory must be writable by <code>appduser</code> and must not already contain a Controller.</li>
+  <li>Set the console database port to <strong>3377</strong>. Leave 3388 free for the Controller database you will create in the next chapter.</li>
+  <li>Enable HTTPS for the console. Set an admin password you have stored outside this guide. The product will offer a default username. Write down the username you actually set.</li>
+  <li>Finish the wizard and wait until it reports success.</li>
+</ol>
+<pre>./platform-setup-*.sh</pre>
+<p>If the console installer stalls on the license text in a terminal where you cannot scroll the EULA, stop it and rerun with the EULA already accepted through your normal process:</p>
+<pre>./platform-setup-*.sh -VdisableEULA=true</pre>
+<p>That flag skips the pager. It does not skip your obligation to accept the terms.</p>
+
+<h2>Confirm the console</h2>
+<p>Open <code>https://&lt;platform-host&gt;:9191</code>. The certificate is the one the installer created. Accept it for the lab, or replace it before the playback if the customer will watch this screen. Sign in with the admin user you set.</p>
+<p>You should see an empty platform, ready for a Controller. If the page does not load, check that 9191 is open, that you are using HTTPS, and that the installer log under the platform directory ends in a completed install rather than a stack trace. A failed install is cleaner to remove and rerun than to repair in place. Stop, move the platform directory aside, and run the installer again before you invent a fix.</p>
+
+<div class="callout">
+  <strong>One console for this lab.</strong>
+  Express Install in the next chapter places the Controller on this same host, which is what the console is willing to do without an SSH key. In a production design the console lives on its own host and reaches the Controller hosts over SSH. You will say that out loud in the playback. You will not rebuild the lab that way unless the customer asks to see it.
+</div>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="ec-login"><label for="ec-login">You can sign in at <code>https://&lt;platform-host&gt;:9191</code>.</label></li>
+  <li><input type="checkbox" id="ec-port"><label for="ec-port">The console database is on port 3377, and 3388 is still free.</label></li>
+  <li><input type="checkbox" id="ec-build"><label for="ec-build">The installed console is 26.7.4, or a later 26.7 build you recorded.</label></li>
+</ul>

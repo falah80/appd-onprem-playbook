@@ -1,0 +1,48 @@
+<p class="lede">The Enterprise Console still does not install End User Monitoring. On a fresh 26.7 lab, install EUM Services 26.7.3 after the Controller is licensed. Browser real-user monitoring in a later chapter has nowhere to send beacons until this server is up.</p>
+
+<div class="callout warn">
+  <strong>Upgrade order is the reverse of a fresh install.</strong>
+  If you are upgrading an existing Controller to 26.7.1 or later, upgrade EUM to at least 26.7.1-120 first, then upgrade the Controller. This chapter is the fresh-install order: Controller first, then EUM 26.7.3.
+</div>
+
+<h2>Install EUM on the platform host</h2>
+<p>For this lab the EUM host is the same machine as the Controller. <code>libaio</code> is already installed from the platform chapter. Download the 64-bit Linux EUM installer for 26.7.3 from the downloads portal and copy it to the host as <code>appduser</code>.</p>
+<ol class="steps">
+  <li>Run the installer. Put EUM in its own directory, such as <code>/opt/appdynamics/eum</code>, not inside the Controller home.</li>
+  <li>Set the database passwords in the wizard. Use ASCII only. Do not use <code>^</code>, <code>/</code>, or <code>$</code> in those passwords.</li>
+  <li>Finish the wizard. The installer configures HTTP. Beacon traffic will arrive on port <strong>7001</strong>. Port <strong>7002</strong> is the HTTPS listener you can turn on with a keystore, or you can terminate TLS at a reverse proxy in front of EUM.</li>
+</ol>
+<p>For a proof of value, HTTP on 7001 inside the lab network is enough. Say so if a customer asks why the beacon is not on HTTPS. Do not leave 7001 open to the internet.</p>
+
+<h2>Point the Controller at EUM</h2>
+<ol class="steps">
+  <li>Sign in to the Controller administration console at <code>https://&lt;platform-host&gt;:8181/controller/admin.jsp</code> (or port 8090 if the Controller is on HTTP). Use the root admin credentials, which are not the tenant admin you use for the main UI.</li>
+  <li>Read the Events Service key for EUM, property <code>appdynamics.es.eum.key</code>. Copy it somewhere temporary. You will put it in the EUM configuration, then delete the temporary copy.</li>
+  <li>Set the EUM hosts so the Controller knows where to send browser configuration. In the administration console, set:</li>
+</ol>
+<table>
+  <thead><tr><th>Property</th><th>Lab value</th></tr></thead>
+  <tbody>
+    <tr><td><code>eum.cloud.host</code></td><td>The EUM host, with its port</td></tr>
+    <tr><td><code>eum.beacon.host</code></td><td><code>&lt;platform-host&gt;:7001</code></td></tr>
+    <tr><td><code>eum.beacon.https.host</code></td><td><code>&lt;platform-host&gt;:7002</code> if you enabled HTTPS, otherwise leave it until you do</td></tr>
+    <tr><td><code>eum.es.host</code></td><td><code>&lt;platform-host&gt;:9080</code></td></tr>
+  </tbody>
+</table>
+<p>The property names are the ones in <code>admin.jsp</code>. If a label on that page differs, trust the label and keep the same hosts and ports.</p>
+
+<h2>Point EUM at the Events Service</h2>
+<p>Edit <code>eum-processor/bin/eum.properties</code> under the EUM install. Enable analytics. Set the Events Service host, port 9080, and the EUM key you copied from <code>appdynamics.es.eum.key</code>. Restart EUM after the edit. The installer left a start script in the EUM <code>bin</code> directory. Use that script rather than killing the Java process.</p>
+<p>Then provision the EUM license. If the browser units were already in the Controller <code>license.lic</code>, confirm they show on the License page under User Experience. If EUM wants its own license application step, follow the page the installer linked and then recheck the Controller License page. An empty browser-unit count means the later injection chapter will succeed and still show no sessions.</p>
+
+<h2>Check the listeners</h2>
+<pre>curl -sS -o /dev/null -w "%{http_code}\n" http://&lt;platform-host&gt;:7001/
+curl -sS http://&lt;platform-host&gt;:9080/_ping</pre>
+<p>A response from 7001, even a short error page, means the process is listening. A connection refusal means EUM did not stay up. Read the EUM log before you change Controller properties.</p>
+
+<h2>Done when</h2>
+<ul class="check">
+  <li><input type="checkbox" id="eum-listen"><label for="eum-listen">EUM answers on port 7001, and the Events Service still answers on 9080.</label></li>
+  <li><input type="checkbox" id="eum-props"><label for="eum-props">The Controller administration console points the beacon and Events Service hosts at this machine.</label></li>
+  <li><input type="checkbox" id="eum-units"><label for="eum-units">The License page shows browser units.</label></li>
+</ul>
